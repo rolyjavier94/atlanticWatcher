@@ -1,0 +1,52 @@
+name: Atlantic Watcher
+
+on:
+  schedule:
+    - cron: "0 */3 * * *"
+  workflow_dispatch:
+
+jobs:
+  run-tracker:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Restore alert cadence state
+        id: alert-state-restore
+        uses: actions/cache/restore@v4
+        with:
+          path: alert_state.json
+          key: alert-state-v1-${{ github.run_id }}
+          restore-keys: |
+            alert-state-v1-
+
+      - name: Ensure state file exists
+        run: |
+          if [ ! -f alert_state.json ]; then
+            echo "{}" > alert_state.json
+          fi
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run tracker
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          DISCORD_TEST_WEBHOOK_URL: ${{ secrets.DISCORD_TEST_WEBHOOK_URL }}
+        run: python main.py
+
+      - name: Save alert cadence state
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: alert_state.json
+          key: alert-state-v1-${{ github.run_id }}

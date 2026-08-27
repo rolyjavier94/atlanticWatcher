@@ -1,0 +1,82 @@
+<html><head><meta charset='UTF-8'><title>Atlantic Hurricane Tracker</title>
+    <style>
+      :root {
+        --bg: #f5f7fa;
+        --panel: #ffffff;
+        --ink: #1f2a37;
+        --muted: #4b5563;
+        --accent: #0f4c81;
+        --accent-soft: #d9e8f6;
+        --ok: #1f7a4d;
+        --warn: #9a6700;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: "Georgia", "Times New Roman", serif;
+        color: var(--ink);
+        background: linear-gradient(180deg, #eaf2fb 0%, var(--bg) 55%, #eef3f8 100%);
+      }
+      main {
+        max-width: 980px;
+        margin: 0 auto;
+        padding: 24px 16px 40px;
+      }
+      h1 {
+        margin: 0 0 8px;
+        color: var(--accent);
+        font-size: 2rem;
+      }
+      .subtitle {
+        margin: 0 0 20px;
+        color: var(--muted);
+        line-height: 1.6;
+      }
+      .updated {
+        display: inline-block;
+        margin-bottom: 18px;
+        padding: 8px 12px;
+        border-radius: 999px;
+        background: var(--accent-soft);
+        color: #103a61;
+        font-size: 0.95rem;
+      }
+      .card {
+        background: var(--panel);
+        border: 1px solid #d8e0ea;
+        border-left: 6px solid var(--accent);
+        border-radius: 10px;
+        padding: 16px;
+        margin-bottom: 14px;
+        box-shadow: 0 4px 14px rgba(20, 35, 56, 0.08);
+      }
+      .card h2 {
+        margin: 0 0 8px;
+        font-size: 1.25rem;
+      }
+      .card p {
+        margin: 8px 0;
+        line-height: 1.6;
+      }
+      .links a {
+        color: var(--accent);
+        text-decoration: none;
+        margin-right: 12px;
+      }
+      .links a:hover {
+        text-decoration: underline;
+      }
+      .status-ok {
+        color: var(--ok);
+        font-weight: 700;
+      }
+      .status-warn {
+        color: var(--warn);
+        font-weight: 700;
+      }
+      @media (max-width: 700px) {
+        h1 { font-size: 1.65rem; }
+        .card { padding: 14px; }
+      }
+    </style>
+    </head><body><main><h1>Atlantic Tropical Weather Briefing</h1><p class='subtitle'>This page is showing active Atlantic tropical cyclones first (tropical depressions, tropical storms, and hurricanes).</p><div class='updated'>Generated: 2026-08-27 23:16 UTC</div><p class='status-ok'>Active Atlantic storms detected.</p><section class='card'><h2>Tropical Storm Dolly</h2><p>Tropical Storm Dolly is currently near 13.7, -40.7. Maximum sustained winds are about 35 kt. It is moving on a heading of 275° at around 24 kt. Last NHC update: 2026-08-27T21:00:00.000Z.</p><p class='links'><a href='https://www.nhc.noaa.gov/text/MIATCPAT4.shtml' target='_blank'>Public Advisory</a><a href='https://www.nhc.noaa.gov/graphics_at4.shtml' target='_blank'>Forecast Graphics</a></p></section></main></body></html>
