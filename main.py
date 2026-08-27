@@ -16,9 +16,9 @@ NHC_ATLANTIC_OUTLOOK_KMZ = "https://www.nhc.noaa.gov/xgtwo/gtwo_atl.kmz"
 NHC_ATLANTIC_OUTLOOK_PAGE = "https://www.nhc.noaa.gov/gtwo.php?basin=atlc"
 USER_AGENT = "(hurricane-tracker-bot, contact@example.com)"
 
+ALERT_ENV = os.getenv("ALERT_ENV", "prod").strip().lower()
 DISCORD_TEST_WEBHOOK_URL = os.getenv("DISCORD_TEST_WEBHOOK_URL", "").strip()
-DISCORD_WEBHOOK_URL = DISCORD_TEST_WEBHOOK_URL or os.getenv("DISCORD_WEBHOOK_URL", "").strip()
-DISCORD_WEBHOOK_SOURCE = "DISCORD_TEST_WEBHOOK_URL" if DISCORD_TEST_WEBHOOK_URL else "DISCORD_WEBHOOK_URL"
+DISCORD_WEBHOOK_URL = os.getenv("DISCORD_WEBHOOK_URL", "").strip()
 FORCE_ALERT_SEND = os.getenv("FORCE_ALERT_SEND", "").strip().lower() in {"1", "true", "yes", "on"}
 ALERT_STATE_FILE = "alert_state.json"
 
@@ -46,6 +46,20 @@ TIER_META = {
     "medium": {"emoji": "⚠️", "label": "MEDIUM", "color": 15105570},
     "high": {"emoji": "🚨", "label": "HIGH", "color": 15158332},
 }
+
+
+def resolve_webhook_target() -> tuple[str, str]:
+    if ALERT_ENV == "test":
+        return DISCORD_TEST_WEBHOOK_URL, "DISCORD_TEST_WEBHOOK_URL"
+    if ALERT_ENV == "prod":
+        return DISCORD_WEBHOOK_URL, "DISCORD_WEBHOOK_URL"
+    if ALERT_ENV == "auto":
+        if DISCORD_TEST_WEBHOOK_URL:
+            return DISCORD_TEST_WEBHOOK_URL, "DISCORD_TEST_WEBHOOK_URL"
+        return DISCORD_WEBHOOK_URL, "DISCORD_WEBHOOK_URL"
+
+    print(f"Unknown ALERT_ENV '{ALERT_ENV}', defaulting to prod routing.")
+    return DISCORD_WEBHOOK_URL, "DISCORD_WEBHOOK_URL"
 
 
 def normalize_coordinate(value: object) -> Optional[float]:
@@ -149,14 +163,20 @@ def mark_alert_sent(state: dict, key: str, tier: str, now_utc: datetime) -> None
 
 
 def send_discord_message(payload: dict) -> bool:
-    if not DISCORD_WEBHOOK_URL:
-        print("Discord webhook not configured. Set DISCORD_WEBHOOK_URL to enable alerts.")
+    webhook_url, webhook_source = resolve_webhook_target()
+    if not webhook_url:
+        print(
+            "Discord webhook not configured for current ALERT_ENV. "
+            "Set ALERT_ENV=test with DISCORD_TEST_WEBHOOK_URL, or ALERT_ENV=prod with DISCORD_WEBHOOK_URL."
+        )
         return False
 
-    if DISCORD_WEBHOOK_SOURCE == "DISCORD_TEST_WEBHOOK_URL":
+    if webhook_source == "DISCORD_TEST_WEBHOOK_URL":
         print("Routing alert to testing Discord webhook.")
+    else:
+        print("Routing alert to production Discord webhook.")
 
-    response = requests.post(DISCORD_WEBHOOK_URL, json=payload, timeout=15)
+    response = requests.post(webhook_url, json=payload, timeout=15)
     if response.status_code in {200, 204}:
         return True
 
