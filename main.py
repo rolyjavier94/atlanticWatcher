@@ -274,13 +274,24 @@ def build_invest_alert_payload(invest: dict, lat: float, lon: float, zone_info: 
     }
 
 
+ACTIVE_STORM_CLASSIFICATIONS = {
+    "TD": "Tropical Depression",
+    "TS": "Tropical Storm",
+    "HU": "Hurricane",
+    "PTC": "Potential Tropical Cyclone",
+    "EX": "Extratropical Cyclone",
+    "LO": "Remnant Low",
+    "SD": "Subtropical Depression",
+    "SS": "Subtropical Storm",
+}
+
+
+def is_supported_active_storm_classification(classification: str) -> bool:
+    return str(classification).upper() in ACTIVE_STORM_CLASSIFICATIONS
+
+
 def classify_storm_label(classification: str) -> str:
-    labels = {
-        "TD": "Tropical Depression",
-        "TS": "Tropical Storm",
-        "HU": "Hurricane",
-    }
-    return labels.get(classification, classification)
+    return ACTIVE_STORM_CLASSIFICATIONS.get(str(classification).upper(), str(classification))
 
 
 def get_active_atlantic_storms() -> list[dict]:
@@ -299,7 +310,7 @@ def get_active_atlantic_storms() -> list[dict]:
             continue
 
         classification = str(storm.get("classification", "")).upper()
-        if classification not in {"TD", "TS", "HU"}:
+        if not is_supported_active_storm_classification(classification):
             continue
 
         atlantic_storms.append(
