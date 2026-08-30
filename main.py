@@ -41,6 +41,9 @@ CADENCE_HOURS = {
     "high": 3,
 }
 
+DAILY_SUMMARY_CADENCE_HOURS = 24
+DAILY_SUMMARY_STATE_KEY = "__daily_summary__"
+
 TIER_META = {
     "low": {"emoji": "🌀", "label": "LOW", "color": 3447003},
     "medium": {"emoji": "⚠️", "label": "MEDIUM", "color": 15105570},
@@ -272,6 +275,56 @@ def build_invest_alert_payload(invest: dict, lat: float, lon: float, zone_info: 
         "content": f"{tier_meta['emoji']} Invest watch update for USA/Cuba relevance.",
         "embeds": [embed],
     }
+
+
+def should_send_daily_summary(state: dict, now_utc: datetime) -> bool:
+    if FORCE_ALERT_SEND:
+        return True
+
+    previous_ts = state.get(DAILY_SUMMARY_STATE_KEY)
+    if not previous_ts:
+        return True
+
+    previous_dt = parse_iso_utc(previous_ts)
+    if previous_dt is None:
+        return True
+
+    elapsed_hours = (now_utc - previous_dt).total_seconds() / 3600.0
+    return elapsed_hours >= DAILY_SUMMARY_CADENCE_HOURS
+
+
+def mark_daily_summary_sent(state: dict, now_utc: datetime) -> None:
+    state[DAILY_SUMMARY_STATE_KEY] = now_utc.isoformat()
+
+
+def build_daily_summary_payload(active_storms: list[dict], invests: list[dict], now_utc: Optional[datetime] = None) -> dict:
+    if now_utc is None:
+        now_utc = datetime.now(timezone.utc)
+    now_str = now_utc.strftime("%Y-%m-%d %H:%M UTC")
+
+    if active_storms:
+        storm_lines = [f"• {s['classification_label']} {s['name']} ({s['id']})" for s in active_storms]
+        description = "**Active Atlantic storms:**\n" + "\n".join(storm_lines)
+        content = "🌀 Daily Atlantic weather summary — active storms detected."
+    elif invests:
+        invest_lines = [
+            f"• {inv['id']} — {inv.get('risk_percent') or '?'}% risk" for inv in invests
+        ]
+        description = "**No active storms.** Atlantic invests being monitored:\n" + "\n".join(invest_lines)
+        content = "🌊 Daily Atlantic weather summary — no active storms, invests under watch."
+    else:
+        description = "No active Atlantic tropical cyclones or high-risk invests at this time."
+        content = "✅ Daily Atlantic weather summary — all clear."
+
+    embed = {
+        "title": "📋 Daily Atlantic Weather Summary",
+        "description": description,
+        "color": 3447003,
+        "footer": {"text": f"Generated {now_str} · NHC data"},
+        "timestamp": now_utc.isoformat(),
+    }
+
+    return {"content": content, "embeds": [embed]}
 
 
 ACTIVE_STORM_CLASSIFICATIONS = {
@@ -627,6 +680,12 @@ def main() -> None:
                 mark_alert_sent(alert_state, alert_key, zone_info["tier"], now_utc)
                 print(f"Sent Discord alert for {alert_key} ({zone_info['tier']}).")
 
+        if should_send_daily_summary(alert_state, now_utc):
+            payload = build_daily_summary_payload(active_storms=active_storms, invests=[], now_utc=now_utc)
+            if send_discord_message(payload):
+                mark_daily_summary_sent(alert_state, now_utc)
+                print("Sent daily summary (active storms).")
+
         save_alert_state(alert_state)
         html_content = make_html(active_storms=active_storms, invests=[])
         save_dashboard(html_content)
@@ -666,6 +725,12 @@ def main() -> None:
         if send_discord_message(payload):
             mark_alert_sent(alert_state, alert_key, zone_info["tier"], now_utc)
             print(f"Sent Discord alert for {alert_key} ({zone_info['tier']}).")
+
+    if should_send_daily_summary(alert_state, now_utc):
+        payload = build_daily_summary_payload(active_storms=[], invests=invests, now_utc=now_utc)
+        if send_discord_message(payload):
+            mark_daily_summary_sent(alert_state, now_utc)
+            print("Sent daily summary (no active storms).")
 
     save_alert_state(alert_state)
 
